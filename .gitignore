@@ -232,6 +232,11 @@ secrets/
 
 # Local historical recruitment demo (real provider data; never commit the bundle)
 /backend/data/demo/
+/backend/data/demo-rekrutacja/
+
+# Local recruitment study notes
+/docs/rekrutacja-powtorka.md
+/docs/rekrutacja-przewodnik.md
 
 # Generated recruitment video and local recording/verification artifacts
 /demo-video/*.mp4
