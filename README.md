@@ -2,6 +2,8 @@
 
 A local full-stack application for planning an SKM train ride and a ZTM connection in Gdańsk. It selects an interchange, includes estimated walking time and shows how a simulated train delay changes the transfer margin.
 
+![Przesiadka+ showing the Wrzeszcz to Strzyża PKM example, the transfer margin and the delay slider](docs/demo-screenshot.png)
+
 ## Demo
 
 [Watch the demo with Polish narration and captions (MP4, 2:45)](demo-video/final/przesiadka-demo-ai-voice.mp4)
@@ -43,13 +45,25 @@ A pure Python function calculates `margin = departure - (arrival + walking + del
 Use Windows PowerShell with Git, Python 3.13, uv, Node.js 24+ and npm installed.
 
 ```powershell
-git clone --branch feature/gtfs-integration https://github.com/Weisjan/Przesiadka-.git PrzesiadkaPlus
+git clone --branch main https://github.com/Weisjan/Przesiadka-.git PrzesiadkaPlus
 Set-Location .\PrzesiadkaPlus
 uv sync --locked --directory backend
 npm.cmd ci --prefix frontend
 ```
 
 Run all following commands from this repository root. The frontend's `package.json` is in `frontend/`.
+
+### Offline sample demo
+
+After installing dependencies, start the API with the bundled fictional timetable and sample walking times. It runs locally without importing provider data or using an ORS key.
+
+```powershell
+uv run --no-sync --directory backend python -m app.demo sample
+```
+
+In a second terminal at the repository root, run `npm.cmd run dev --prefix frontend`. Open <http://127.0.0.1:5173>, click **Zobacz przykład** and select **Wrzeszcz → Strzyża PKM**. The first tram starts with a 3-minute margin. Set the delay to 4 minutes to see a −1-minute margin, then select the later tram under **Inne podróże** to get +1 minute. The banner identifies the fictional data. The demo builds temporary databases and removes them when the server stops.
+
+The API defaults to port 8000. If your local frontend points to a different port, pass the matching port with `sample --port`.
 
 ### Prepare local data
 

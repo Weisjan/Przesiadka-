@@ -222,12 +222,14 @@ export default function Transit() {
     {plan && <div className={layout.details}><p>Przesiadka: {plan.arrival.stop_name} → {plan.departure.stop_name}. Szacowane dojście: {plan.link.walking_minutes} min.</p>
       <details><summary>Dlaczego ta podróż?</summary><p>{data?.reason}</p><p>Ranking przy 0 min opóźnienia. Podróż od odjazdu SKM: {Math.ceil(plan.total_minutes)} min, oczekiwanie po dojściu: {Math.round(plan.waiting_minutes * 10) / 10} min.</p>
         <p>Zatwierdzone powiązania: {data?.scope.approved_links}; z aktualnym dojściem: {data?.scope.available_links}.</p>
-        {availability?.demo && <p>Pomiary ORS odtwarzane według stanu: {fullDate(availability.demo.walking_reference_at)}. To nie jest ich bieżąca aktualność.</p>}
+        {availability?.demo && !availability.demo.synthetic && <p>Pomiary ORS odtwarzane według stanu: {fullDate(availability.demo.walking_reference_at)}. To nie jest ich bieżąca aktualność.</p>}
         {data?.limitations.map(text => <p key={text}>{text}</p>)}</details></div>}
     <div className={styles.walkingNote}>
       <p>Wyłącznie lokalny rozkład planowany. Wynik nie jest globalnie najszybszą trasą.</p>
-      {data?.sources.map(source => <p key={source.operator}><a href={source.documentation_url} target="_blank" rel="noreferrer">{source.attribution}</a> · {availability?.demo ? 'zakres oryginalnego feedu' : 'dni kursowania'} {source.service_start_date}–{source.service_end_date}</p>)}
-      {plan?.link.walking.estimate && <p>Szacowane dojście na podstawie OpenRouteService. {plan.link.walking.estimate.attribution}. <a href={plan.link.walking.estimate.license_url}>CC BY-SA 4.0</a>. Peron SKM nie jest określony.</p>}
+      {data?.sources.map(source => <p key={source.operator}><a href={source.documentation_url} target="_blank" rel="noreferrer">{source.attribution}</a> · {availability?.demo && !availability.demo.synthetic ? 'zakres oryginalnego feedu' : 'dni kursowania'} {source.service_start_date}–{source.service_end_date}</p>)}
+      {plan?.link.walking.estimate && (plan.link.walking.estimate.source === 'synthetic'
+        ? <p>{plan.link.walking.estimate.attribution}.</p>
+        : <p>Szacowane dojście na podstawie OpenRouteService. {plan.link.walking.estimate.attribution}. <a href={plan.link.walking.estimate.license_url}>CC BY-SA 4.0</a>. Peron SKM nie jest określony.</p>)}
     </div>
   </section>
 }

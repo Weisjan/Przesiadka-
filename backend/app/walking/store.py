@@ -89,7 +89,7 @@ def read_saved(path: Path, from_stop_id: str, to_stop_id: str) -> dict | None:
             dates = [datetime.fromisoformat(result[field]) for field in ("calculated_at", "expires_at")]
             if any(value.tzinfo is None for value in dates) or dates[1] <= dates[0]:
                 raise ValueError
-            if result["source"] != "openrouteservice" or result["confidence"] != "estimated":
+            if result["source"] not in ("openrouteservice", "synthetic") or result["confidence"] != "estimated":
                 raise ValueError
             if result["status"] == "available":
                 parse_response({"routes": [{"summary": {"distance": result["distance_m"], "duration": result["walking_seconds"]}}]})
@@ -102,13 +102,15 @@ def read_saved(path: Path, from_stop_id: str, to_stop_id: str) -> dict | None:
 
 def freshness(row: dict, points, now: datetime) -> bool:
     actual = (row["from_longitude"], row["from_latitude"], row["to_longitude"], row["to_latitude"])
-    return (actual == (*points[0], *points[1]) and row["profile"] == PROFILE and row["endpoint"] == ENDPOINT
-            and row["license"] == LICENSE and row["terms_checked_on"] == TERMS_CHECKED_ON
+    expected_endpoint, expected_license, expected_terms_date = (
+        ("", "", "") if row["source"] == "synthetic" else (ENDPOINT, LICENSE, TERMS_CHECKED_ON))
+    return (actual == (*points[0], *points[1]) and row["profile"] == PROFILE and row["endpoint"] == expected_endpoint
+            and row["license"] == expected_license and row["terms_checked_on"] == expected_terms_date
             and datetime.fromisoformat(row["calculated_at"]) <= now < datetime.fromisoformat(row["expires_at"]))
 
 
 def save_result(path: Path, from_stop_id: str, to_stop_id: str, points, result: dict,
-                now: datetime | None = None) -> dict:
+                now: datetime | None = None, *, synthetic: bool = False) -> dict:
     now = now or datetime.now(timezone.utc)
     if from_stop_id == to_stop_id or now.tzinfo is None:
         raise WalkingError("invalid_result", "Nieprawidłowa para przystanków lub data wyliczenia.")
@@ -123,6 +125,9 @@ def save_result(path: Path, from_stop_id: str, to_stop_id: str, points, result: 
            "from_longitude": start[0], "from_latitude": start[1], "to_longitude": end[0], "to_latitude": end[1],
            "profile": PROFILE, "endpoint": ENDPOINT, "attribution": ATTRIBUTION, "license": LICENSE, "license_url": LICENSE_URL,
            "terms_url": TERMS_URL, "terms_checked_on": TERMS_CHECKED_ON}
+    if synthetic:
+        row.update(source="synthetic", attribution="Przesiadka+ · przykładowy czas dojścia",
+                   endpoint="", license="", license_url="", terms_url="", terms_checked_on="")
     with connection(path, write=True) as database:
         columns = list(row)
         updates = ','.join(f"{column}=excluded.{column}" for column in columns[2:])
@@ -136,7 +141,7 @@ def lookup(path: Path, transit: Path, from_stop_id: str, to_stop_id: str, now: d
     row = read_saved(path, from_stop_id, to_stop_id)
     if row is None:
         return {"status": "missing", "from_stop_id": from_stop_id, "to_stop_id": to_stop_id, "estimate": None}
-    current = freshness(row, points, now or datetime.now(timezone.utc))
+    current = (row["source"] != "synthetic" or now is not None) and freshness(row, points, now or datetime.now(timezone.utc))
     return {"status": row["status"] if current else "stale", "from_stop_id": from_stop_id, "to_stop_id": to_stop_id,
             "estimate": {**row, "walking_minutes": math.ceil(row["walking_seconds"] / 60) if row["walking_seconds"] is not None else None,
                          "rounding": "ceil_to_full_minutes"}, "reason": None if current else "expired_or_coordinates_changed"}

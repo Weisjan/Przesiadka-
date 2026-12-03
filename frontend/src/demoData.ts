@@ -6,6 +6,7 @@ export interface DemoExample {
   departure_date: string; departure_time: string
 }
 export interface DemoInfo {
+  synthetic?: true
   enabled: true; label: string; departure_date: string; min_departure_time: string; max_departure_time: string
   walking_reference_at: string; examples: DemoExample[]
 }

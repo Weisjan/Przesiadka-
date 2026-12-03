@@ -9,6 +9,7 @@ from app import demo
 from app.gtfs import planner
 from app.gtfs.transfer_search import LINK
 from app.main import create_app
+from app.sample_data import build_sample
 from app.walking import client as ors, store
 from gtfs_fixtures import setup_feed
 
@@ -99,3 +100,29 @@ def test_manifest_contains_inputs_and_provenance_not_precomputed_results(snapsho
     assert "results" not in manifest and "evaluation" not in manifest
     assert manifest["provenance"]["walking"][0]["confidence"] == "estimated"
     assert manifest["provenance"]["walking"][0]["license"] == "CC-BY-SA-4.0"
+
+
+def test_offline_sample_serves_fictional_journeys(tmp_path, monkeypatch):
+    monkeypatch.delenv("ORS_API_KEY", raising=False)
+    monkeypatch.setattr(ors, "open_request", lambda *a, **k: pytest.fail("Sample must remain offline"))
+    transit, walking = build_sample(tmp_path)
+    directory = tmp_path / "snapshot"
+    demo.prepare(transit, walking, directory, synthetic=True)
+    with TestClient(demo.create_demo_app(directory)) as api:
+        config = api.get("/api/transit/sources").json()["demo"]
+        assert config["synthetic"] is True
+        example = config["examples"][0]
+        response = api.post("/api/transit/journeys/plan", json={
+            **body(), "origin_stop_id": example["origin"]["stops"][0]["stop_id"],
+            "destination_stop_id": example["destination"]["stops"][0]["stop_id"],
+        })
+        assert response.status_code == 200, response.text
+        first, later = response.json()["results"]
+        assert [item["evaluation"]["margin_minutes"] for item in (first, later)] == [3, 5]
+        assert first["link"]["walking"]["estimate"]["source"] == "synthetic"
+        assert first["link"]["walking"]["estimate"]["license_url"] == ""
+    with TestClient(create_app(transit, walking)) as normal:
+        response = normal.post("/api/transit/journeys/plan", json={
+            **body(), "origin_stop_id": "skm:sample-start", "destination_stop_id": "ztm:sample-end",
+        })
+        assert response.json()["outcome"] == "walking_unavailable"

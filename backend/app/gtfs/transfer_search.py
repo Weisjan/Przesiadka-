@@ -213,7 +213,8 @@ def search_transfers(path: Path, data: TransferSearchInput, walking_path: Path |
         return {
             "is_realtime": False, "schedule_status": "planned", "timezone": "Europe/Warsaw",
             "link": {**asdict(link), "walking_minutes": walking_minutes,
-                     "walking_time_basis": "openrouteservice_cache", "walking": walking,
+                     "walking_time_basis": "synthetic" if walking["estimate"]["source"] == "synthetic" else "openrouteservice_cache",
+                     "walking": walking,
                      "arrival_stop": stop_data(arrival_stop), "departure_stop": stop_data(departure_stop)},
             "arrival": {"operator": "skm", "stop_id": link.arrival_stop_id, "stop_name": arrival_stop["name"],
                         "trip_id": data.arrival_trip_id, "route_id": row["route_id"], "service_id": row["service_id"],

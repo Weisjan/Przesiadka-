@@ -65,7 +65,7 @@ export interface SearchResponse {
   results: { departure: Journey; evaluation: Evaluation }[]
   search_window: { start_at: string; end_at_exclusive: string }
   limitations: string[]
-  link?: { id: string; walking_minutes: number; walking_time_basis: 'user_input' | 'openrouteservice_cache' }
+  link?: { id: string; walking_minutes: number; walking_time_basis: 'user_input' | 'openrouteservice_cache' | 'synthetic' }
 }
 
 export interface SuggestedTransfer {

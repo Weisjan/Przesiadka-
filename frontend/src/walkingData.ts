@@ -1,6 +1,6 @@
 export interface WalkingEstimate {
   status: 'available' | 'no_route'
-  source: 'openrouteservice'
+  source: 'openrouteservice' | 'synthetic'
   confidence: 'estimated'
   walking_seconds: number | null
   walking_minutes: number | null
@@ -8,7 +8,7 @@ export interface WalkingEstimate {
   calculated_at: string
   expires_at: string
   attribution: string
-  license: 'CC-BY-SA-4.0'
+  license: 'CC-BY-SA-4.0' | ''
   license_url: string
   terms_url: string
   rounding: 'ceil_to_full_minutes'
@@ -32,11 +32,14 @@ export function readWalking(value: unknown, from: string, to: string): WalkingRe
   }
   const estimate = data.estimate
   const date = (value: unknown) => typeof value === 'string' && /[+-]\d{2}:\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
-  if (!estimate || estimate.source !== 'openrouteservice' || estimate.confidence !== 'estimated'
+  const validSource = estimate?.source === 'synthetic'
+    ? estimate.license === '' && estimate.license_url === '' && estimate.terms_url === ''
+    : estimate?.source === 'openrouteservice' && estimate.license === 'CC-BY-SA-4.0'
+      && estimate.license_url === 'https://creativecommons.org/licenses/by-sa/4.0/'
+      && estimate.terms_url === 'https://account.heigit.org/info/tos'
+  if (!estimate || !validSource || estimate.confidence !== 'estimated'
     || !['available', 'no_route'].includes(estimate.status) || !date(estimate.calculated_at) || !date(estimate.expires_at)
-    || estimate.license !== 'CC-BY-SA-4.0' || typeof estimate.attribution !== 'string'
-    || estimate.license_url !== 'https://creativecommons.org/licenses/by-sa/4.0/'
-    || estimate.terms_url !== 'https://account.heigit.org/info/tos' || estimate.rounding !== 'ceil_to_full_minutes') {
+    || typeof estimate.attribution !== 'string' || estimate.rounding !== 'ceil_to_full_minutes') {
     throw new Error('API nie potwierdza źródła i szacunkowego charakteru dojścia.')
   }
   if (data.status !== 'stale' && data.status !== estimate.status) throw new Error('API zwróciło niespójny stan dojścia.')
